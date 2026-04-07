@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FastPOS — Point of Sale</title>
+<link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar">
+    <div class="logo">
+      <span class="logo-icon">⬡</span>
+      <span class="logo-text">FastPOS</span>
+    </div>
+
+    <nav class="nav-tabs">
+      <button class="nav-btn active" data-view="pos" onclick="switchView('pos')">
+        <span class="nav-icon">⊞</span> POS
+      </button>
+      <button class="nav-btn" data-view="products" onclick="switchView('products')">
+        <span class="nav-icon">◈</span> Products
+      </button>
+      <button class="nav-btn" data-view="orders" onclick="switchView('orders')">
+        <span class="nav-icon">◉</span> Orders
+      </button>
+      <button class="nav-btn" data-view="analytics" onclick="switchView('analytics')">
+        <span class="nav-icon">◈</span> Analytics
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="clock" id="clock"></div>
+      <div class="cashier-info">
+        <div class="cashier-dot"></div>
+        <span>Cashier Active</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <main class="main" id="main-content">
+
+    <!-- POS VIEW -->
+    <section class="view active" id="view-pos">
+      <div class="pos-layout">
+
+        <!-- Menu Area -->
+        <div class="menu-area">
+          <div class="menu-header">
+            <h2 class="section-title">Menu</h2>
+            <div class="search-wrap">
+              <input type="text" id="menuSearch" class="search-input" placeholder="Search items…" oninput="filterMenuSearch(this.value)">
+            </div>
+          </div>
+
+          <div class="category-tabs" id="categoryTabs"></div>
+
+          <div class="menu-grid" id="menuGrid"></div>
+        </div>
+
+        <!-- Order Panel -->
+        <div class="order-panel">
+          <div class="order-header">
+            <h2 class="section-title">Order <span id="orderBadge" class="badge hidden">0</span></h2>
+            <div class="order-meta">
+              <span class="order-num">TXN #<span id="txnNumber">0001</span></span>
+            </div>
+          </div>
+
+          <div class="order-items" id="cartItems">
+            <div class="empty-cart" id="emptyCart">
+              <span class="empty-icon">◻</span>
+              <p>No items added yet</p>
+            </div>
+          </div>
+
+          <div class="order-summary">
+            <div class="summary-row">
+              <span>Subtotal</span>
+              <span id="subtotal">₱0.00</span>
+            </div>
+            <div class="summary-row">
+              <span>Discount</span>
+              <span id="discountDisplay">₱0.00</span>
+            </div>
+            <div class="summary-row">
+              <span>Tax (8%)</span>
+              <span id="taxDisplay">₱0.00</span>
+            </div>
+            <div class="summary-row total-row">
+              <span>TOTAL</span>
+              <span id="totalDisplay">₱0.00</span>
+            </div>
+          </div>
+
+          <div class="discount-wrap">
+            <label>Discount %</label>
+            <input type="number" id="discountInput" class="discount-input" min="0" max="100" value="0" onchange="applyDiscount()" onkeypress="return isValidNumericKey(event)">
+          </div>
+
+          <div class="action-buttons">
+            <button class="btn btn-pay" id="payBtn" onclick="handlePayment()">
+              <span>PAY</span>
+            </button>
+            <button class="btn btn-void" id="voidBtn" onclick="handleVoid()">
+              <span>VOID</span>
+            </button>
+          </div>
+
+          <div class="payment-modes">
+            <label class="payment-label">Payment</label>
+            <div class="payment-btns">
+              <button class="pay-mode active" data-mode="cash" onclick="selectPayMode(this)">Cash</button>
+              <button class="pay-mode" data-mode="card" onclick="selectPayMode(this)">Card</button>
+              <button class="pay-mode" data-mode="ewallet" onclick="selectPayMode(this)">e-Wallet</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- PRODUCTS VIEW -->
+    <section class="view" id="view-products">
+      <div class="view-header">
+        <h2 class="section-title">Products</h2>
+        <button class="btn btn-add" onclick="openProductModal()">+ Add Product</button>
+      </div>
+
+      <div class="product-table-wrap">
+        <table class="data-table" id="productsTable">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Stock</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="productsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ORDERS VIEW -->
+    <section class="view" id="view-orders">
+      <div class="view-header">
+        <h2 class="section-title">Order History</h2>
+        <button class="btn btn-secondary" onclick="clearOrders()">Clear History</button>
+      </div>
+
+      <div class="product-table-wrap">
+        <table class="data-table" id="ordersTable">
+          <thead>
+            <tr>
+              <th>TXN #</th>
+              <th>Date / Time</th>
+              <th>Items</th>
+              <th>Payment</th>
+              <th>Total</th>
+              <th>Receipt</th>
+            </tr>
+          </thead>
+          <tbody id="ordersBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ANALYTICS VIEW -->
+    <section class="view" id="view-analytics">
+      <div class="view-header">
+        <h2 class="section-title">Sales Analytics & Predictions</h2>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Today's Revenue</div>
+          <div class="stat-value" id="statRevenue">₱0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Transactions</div>
+          <div class="stat-value" id="statTxns">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Avg Order Value</div>
+          <div class="stat-value" id="statAOV">₱0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Top Seller</div>
+          <div class="stat-value" id="statTop">—</div>
+        </div>
+      </div>
+
+      <div class="analytics-grid">
+        <div class="analytics-card">
+          <h3>Sales by Category</h3>
+          <div id="categoryChart" class="chart-area"></div>
+        </div>
+        <div class="analytics-card">
+          <h3>Top Products</h3>
+          <div id="topProductsChart" class="chart-area"></div>
+        </div>
+        <div class="analytics-card full-width">
+          <h3>📈 Predictive Demand Forecast</h3>
+          <p class="forecast-note">Based on linear trend analysis of historical sales data</p>
+          <div id="forecastTable" class="chart-area"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+</div>
+
+<!-- ===== MODALS ===== -->
+
+<!-- Product Modal -->
+<div class="modal-overlay hidden" id="productModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Add Product</h3>
+      <button class="modal-close" onclick="closeProductModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editProductId">
+      <div class="form-group">
+        <label>Product Name *</label>
+        <input type="text" id="pName" class="form-input" placeholder="e.g. Cheeseburger" maxlength="40">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Category *</label>
+          <select id="pCategory" class="form-input">
+            <option value="">— Select —</option>
+            <option>BURGERS</option>
+            <option>CHICKEN</option>
+            <option>SIDES</option>
+            <option>DRINKS</option>
+            <option>DESSERTS</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Price (₱) *</label>
+          <input type="number" id="pPrice" class="form-input" placeholder="0.00" min="0" step="0.01">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Stock</label>
+        <input type="number" id="pStock" class="form-input" placeholder="99" min="0" value="99">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeProductModal()">Cancel</button>
+      <button class="btn btn-pay" onclick="saveProduct()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Payment Modal -->
+<div class="modal-overlay hidden" id="paymentModal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h3>Complete Payment</h3>
+      <button class="modal-close" onclick="closePaymentModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="pay-total-display">
+        Total Due: <strong id="payModalTotal">₱0.00</strong>
+      </div>
+      <div class="form-group" id="cashInputWrap">
+        <label>Cash Tendered (₱)</label>
+        <input type="number" id="cashTendered" class="form-input big-input" placeholder="0.00" min="0" oninput="calcChange()">
+      </div>
+      <div class="change-display" id="changeDisplay">
+        Change: <strong id="changeAmt">₱0.00</strong>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closePaymentModal()">Cancel</button>
+      <button class="btn btn-pay" onclick="confirmPayment()">Confirm & Print</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast hidden" id="toast"></div>
+
+<script src="db.js"></script>
+<script src="pos.js"></script>
+<script src="analytics.js"></script>
+<script src="print.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
